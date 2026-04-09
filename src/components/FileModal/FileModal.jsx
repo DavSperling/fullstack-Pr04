@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import styles from './FileModal.module.css';
 
+// Modal for opening or saving documents
 export default function FileModal({ mode, documents, onSelect, onSave, onClose }) {
   const [name, setName] = useState('');
 

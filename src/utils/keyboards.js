@@ -1,3 +1,4 @@
+// Keyboard layouts for different languages and character sets
 export const KEYBOARDS = {
   english: {
     label: 'EN',
@@ -43,10 +44,13 @@ export const KEYBOARDS = {
   },
 };
 
+// Available font families
 export const FONTS = ['Arial', 'Courier New', 'Georgia', 'Times New Roman', 'Verdana'];
 
+// Available font sizes in pixels
 export const SIZES = [12, 16, 20, 24, 32];
 
+// Available text colors
 export const COLORS = [
   '#000000', '#FFFFFF', '#FF0000', '#00AA00',
   '#0000FF', '#FF8800', '#AA00AA', '#00AAAA',

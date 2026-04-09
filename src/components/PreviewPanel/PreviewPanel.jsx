@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import styles from './PreviewPanel.module.css';
 
+// Single document preview panel with styled text rendering
 export default function PreviewPanel({ doc, isActive, onActivate, onClose, findQuery, matchPositions, findMatchIndex, direction }) {
-  // Build a map: charIndex -> 'active' | 'match' | null
+  // Build a highlight map for find/replace matches
   const highlightMap = useMemo(() => {
     if (!findQuery || findQuery.length === 0 || matchPositions.length === 0) return {};
     const map = {};

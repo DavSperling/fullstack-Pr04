@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import styles from './KeyboardKey.module.css';
 
+// Single key button for the virtual keyboard
 export default function KeyboardKey({ label, onClick, wide, extraWide, variant = 'default' }) {
+  // Trigger the key press callback with the key label
   const handleClick = useCallback(() => {
     onClick(label);
   }, [label, onClick]);

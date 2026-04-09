@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { FONTS, SIZES, COLORS } from '../../utils/keyboards';
 import styles from './Toolbar.module.css';
 
+// Toolbar with style controls, find/replace, and undo
 export default function Toolbar({
   currentFont, currentSize, currentColor,
   bold, italic, underline,

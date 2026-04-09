@@ -1,6 +1,7 @@
 import PreviewPanel from '../PreviewPanel/PreviewPanel';
 import styles from './PreviewArea.module.css';
 
+// Display area showing all open document preview panels
 export default function PreviewArea({ documents, activeDocId, onActivate, onClose, findQuery, matchPositions, findMatchIndex, direction }) {
   if (documents.length === 0) {
     return (
