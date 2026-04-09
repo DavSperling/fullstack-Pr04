@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import styles from './FileModal.module.css';
+
+export default function FileModal({ mode, documents, onSelect, onSave, onClose }) {
+  const [name, setName] = useState('');
+
+  return (
+    <div className={styles.overlay} onClick={onClose}>
+      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+        <div className={styles.header}>
+          <h3>{mode === 'open' ? 'Open Document' : 'Save As'}</h3>
+          <button className={styles.closeBtn} onClick={onClose}>✕</button>
+        </div>
+        {mode === 'open' ? (
+          <div className={styles.docList}>
+            {documents.length === 0 ? (
+              <p className={styles.empty}>No saved documents</p>
+            ) : (
+              documents.map(doc => (
+                <button key={doc} className={styles.docItem} onClick={() => onSelect(doc)}>
+                  {doc}
+                </button>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className={styles.saveForm}>
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="Document name..."
+              value={name}
+              onChange={e => setName(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && name.trim()) onSave(name.trim()); }}
+            />
+            <button
+              className={styles.saveBtn}
+              disabled={!name.trim()}
+              onClick={() => onSave(name.trim())}
+            >
+              Save
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

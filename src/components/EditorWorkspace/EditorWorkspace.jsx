@@ -1,0 +1,486 @@
+import { useState, useCallback, useMemo } from 'react';
+import PreviewArea from '../PreviewArea/PreviewArea';
+import Toolbar from '../Toolbar/Toolbar';
+import VirtualKeyboard from '../VirtualKeyboard/VirtualKeyboard';
+import FileModal from '../FileModal/FileModal';
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
+import { saveDocument, loadDocument, listDocuments } from '../../utils/storage';
+import styles from './EditorWorkspace.module.css';
+
+let nextDocId = 1;
+
+function createDoc(name = '') {
+  return { id: nextDocId++, name, chars: [], saved: true };
+}
+
+function cloneChars(chars) {
+  return chars.map(c => ({ ...c }));
+}
+
+export default function EditorWorkspace({ userId, onLogout }) {
+  const [documents, setDocuments] = useState(() => {
+    const doc = createDoc();
+    return [doc];
+  });
+  const [activeDocId, setActiveDocId] = useState(1);
+  const [history, setHistory] = useState({});
+
+  // Style state
+  const [currentFont, setCurrentFont] = useState('Arial');
+  const [currentSize, setCurrentSize] = useState(16);
+  const [currentColor, setCurrentColor] = useState('#FFFFFF');
+  const [bold, setBold] = useState(false);
+  const [italic, setItalic] = useState(false);
+  const [underline, setUnderline] = useState(false);
+  const [applyMode, setApplyMode] = useState('forward');
+  const [keyboardLayout, setKeyboardLayout] = useState('english');
+
+  // Find/Replace
+  const [findQuery, setFindQuery] = useState('');
+  const [replaceQuery, setReplaceQuery] = useState('');
+  const [findMatchIndex, setFindMatchIndex] = useState(0);
+
+  // Modals
+  const [fileModal, setFileModal] = useState(null); // null | { mode: 'open'|'save' }
+  const [confirmDialog, setConfirmDialog] = useState(null); // null | { message, onConfirm }
+
+  const activeDoc = useMemo(
+    () => documents.find(d => d.id === activeDocId),
+    [documents, activeDocId]
+  );
+
+  // Compute match positions for the active document
+  const matchPositions = useMemo(() => {
+    if (!activeDoc || !findQuery || findQuery.length === 0) return [];
+    const text = activeDoc.chars.map(c => c.char).join('');
+    const positions = [];
+    let idx = 0;
+    while (idx <= text.length - findQuery.length) {
+      const found = text.indexOf(findQuery, idx);
+      if (found === -1) break;
+      positions.push(found);
+      idx = found + 1;
+    }
+    return positions;
+  }, [activeDoc, findQuery]);
+
+  const handleFindChange = useCallback((query) => {
+    setFindQuery(query);
+    setFindMatchIndex(0);
+  }, []);
+
+  const pushHistory = useCallback((docId, chars) => {
+    setHistory(prev => {
+      const stack = prev[docId] || [];
+      const newStack = [...stack, cloneChars(chars)].slice(-20);
+      return { ...prev, [docId]: newStack };
+    });
+  }, []);
+
+  const updateActiveDoc = useCallback((updater) => {
+    setDocuments(prev => prev.map(d => {
+      if (d.id !== activeDocId) return d;
+      const updated = updater(d);
+      return { ...d, ...updated, saved: false };
+    }));
+  }, [activeDocId]);
+
+  // ---- Key press handler ----
+  const handleKeyPress = useCallback((key) => {
+    if (!activeDoc) return;
+
+    const currentChars = activeDoc.chars;
+
+    if (key === 'BACKSPACE') {
+      if (currentChars.length === 0) return;
+      pushHistory(activeDocId, currentChars);
+      updateActiveDoc(d => ({ chars: d.chars.slice(0, -1) }));
+      return;
+    }
+
+    if (key === 'DELETE_WORD') {
+      if (currentChars.length === 0) return;
+      pushHistory(activeDocId, currentChars);
+      let i = currentChars.length - 1;
+      // skip trailing spaces
+      while (i >= 0 && currentChars[i].char === ' ') i--;
+      // skip word chars
+      while (i >= 0 && currentChars[i].char !== ' ' && currentChars[i].char !== '\n') i--;
+      updateActiveDoc(() => ({ chars: currentChars.slice(0, i + 1) }));
+      return;
+    }
+
+    if (key === 'DELETE_ALL') {
+      if (currentChars.length === 0) return;
+      setConfirmDialog({
+        message: 'Delete all text in this document?',
+        onConfirm: () => {
+          pushHistory(activeDocId, currentChars);
+          updateActiveDoc(() => ({ chars: [] }));
+          setConfirmDialog(null);
+        },
+      });
+      return;
+    }
+
+    if (key === 'SPACE') {
+      pushHistory(activeDocId, currentChars);
+      const newChar = { char: ' ', font: currentFont, size: currentSize, color: currentColor, bold, italic, underline };
+      updateActiveDoc(d => ({ chars: [...d.chars, newChar] }));
+      return;
+    }
+
+    if (key === 'ENTER') {
+      pushHistory(activeDocId, currentChars);
+      const newChar = { char: '\n', font: currentFont, size: currentSize, color: currentColor, bold, italic, underline };
+      updateActiveDoc(d => ({ chars: [...d.chars, newChar] }));
+      return;
+    }
+
+    if (key === 'TAB') {
+      pushHistory(activeDocId, currentChars);
+      const tabs = '    '.split('').map(c => ({
+        char: c, font: currentFont, size: currentSize, color: currentColor, bold, italic, underline,
+      }));
+      updateActiveDoc(d => ({ chars: [...d.chars, ...tabs] }));
+      return;
+    }
+
+    // Regular character
+    pushHistory(activeDocId, currentChars);
+    const newChar = { char: key, font: currentFont, size: currentSize, color: currentColor, bold, italic, underline };
+    updateActiveDoc(d => ({ chars: [...d.chars, newChar] }));
+  }, [activeDoc, activeDocId, currentFont, currentSize, currentColor, bold, italic, underline, pushHistory, updateActiveDoc]);
+
+  // ---- Style changes with "apply to all" mode ----
+  const handleFontChange = useCallback((font) => {
+    setCurrentFont(font);
+    if (applyMode === 'all' && activeDoc) {
+      pushHistory(activeDocId, activeDoc.chars);
+      updateActiveDoc(d => ({
+        chars: d.chars.map(c => ({ ...c, font })),
+      }));
+    }
+  }, [applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+
+  const handleSizeChange = useCallback((size) => {
+    setCurrentSize(size);
+    if (applyMode === 'all' && activeDoc) {
+      pushHistory(activeDocId, activeDoc.chars);
+      updateActiveDoc(d => ({
+        chars: d.chars.map(c => ({ ...c, size })),
+      }));
+    }
+  }, [applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+
+  const handleColorChange = useCallback((color) => {
+    setCurrentColor(color);
+    if (applyMode === 'all' && activeDoc) {
+      pushHistory(activeDocId, activeDoc.chars);
+      updateActiveDoc(d => ({
+        chars: d.chars.map(c => ({ ...c, color })),
+      }));
+    }
+  }, [applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+
+  const handleBoldToggle = useCallback(() => {
+    const newBold = !bold;
+    setBold(newBold);
+    if (applyMode === 'all' && activeDoc) {
+      pushHistory(activeDocId, activeDoc.chars);
+      updateActiveDoc(d => ({
+        chars: d.chars.map(c => ({ ...c, bold: newBold })),
+      }));
+    }
+  }, [bold, applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+
+  const handleItalicToggle = useCallback(() => {
+    const newItalic = !italic;
+    setItalic(newItalic);
+    if (applyMode === 'all' && activeDoc) {
+      pushHistory(activeDocId, activeDoc.chars);
+      updateActiveDoc(d => ({
+        chars: d.chars.map(c => ({ ...c, italic: newItalic })),
+      }));
+    }
+  }, [italic, applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+
+  const handleUnderlineToggle = useCallback(() => {
+    const newUnderline = !underline;
+    setUnderline(newUnderline);
+    if (applyMode === 'all' && activeDoc) {
+      pushHistory(activeDocId, activeDoc.chars);
+      updateActiveDoc(d => ({
+        chars: d.chars.map(c => ({ ...c, underline: newUnderline })),
+      }));
+    }
+  }, [underline, applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+
+  // ---- Undo ----
+  const handleUndo = useCallback(() => {
+    if (!activeDocId) return;
+    setHistory(prev => {
+      const stack = prev[activeDocId];
+      if (!stack || stack.length === 0) return prev;
+      const restored = stack[stack.length - 1];
+      const newStack = stack.slice(0, -1);
+      setDocuments(docs => docs.map(d =>
+        d.id === activeDocId ? { ...d, chars: restored } : d
+      ));
+      return { ...prev, [activeDocId]: newStack };
+    });
+  }, [activeDocId]);
+
+  // ---- Find Navigation ----
+  const handleFindNext = useCallback(() => {
+    if (matchPositions.length === 0) return;
+    setFindMatchIndex(prev => (prev + 1) % matchPositions.length);
+  }, [matchPositions]);
+
+  const handleFindPrev = useCallback(() => {
+    if (matchPositions.length === 0) return;
+    setFindMatchIndex(prev => (prev - 1 + matchPositions.length) % matchPositions.length);
+  }, [matchPositions]);
+
+  // ---- Replace Current Match ----
+  const handleReplaceNext = useCallback(() => {
+    if (!activeDoc || !findQuery || matchPositions.length === 0) return;
+    const idx = matchPositions[findMatchIndex];
+    if (idx === undefined) return;
+    pushHistory(activeDocId, activeDoc.chars);
+    const before = activeDoc.chars.slice(0, idx);
+    const after = activeDoc.chars.slice(idx + findQuery.length);
+    const style = activeDoc.chars[idx] || {
+      font: currentFont, size: currentSize, color: currentColor, bold, italic, underline,
+    };
+    const replacementChars = replaceQuery.split('').map(ch => ({ ...style, char: ch }));
+    updateActiveDoc(() => ({ chars: [...before, ...replacementChars, ...after] }));
+    // Adjust index: if we're past the last match after replacement, wrap to 0
+    setFindMatchIndex(prev => prev >= matchPositions.length - 1 ? 0 : prev);
+  }, [activeDoc, activeDocId, findQuery, replaceQuery, matchPositions, findMatchIndex, currentFont, currentSize, currentColor, bold, italic, underline, pushHistory, updateActiveDoc]);
+
+  // ---- Replace All ----
+  const handleReplaceAll = useCallback(() => {
+    if (!activeDoc || !findQuery) return;
+    pushHistory(activeDocId, activeDoc.chars);
+    const text = activeDoc.chars.map(c => c.char).join('');
+    const newText = text.split(findQuery).join(replaceQuery);
+    // rebuild chars preserving styles where possible
+    const newChars = [];
+    let origIdx = 0;
+    let newIdx = 0;
+    while (newIdx < newText.length) {
+      const origFound = text.indexOf(findQuery, origIdx);
+      if (origFound === origIdx && findQuery.length > 0) {
+        // this position was a match; insert replacement chars with style from first matched char
+        const style = activeDoc.chars[origIdx] || {
+          font: currentFont, size: currentSize, color: currentColor, bold, italic, underline,
+        };
+        for (const ch of replaceQuery) {
+          newChars.push({ ...style, char: ch });
+        }
+        origIdx += findQuery.length;
+        newIdx += replaceQuery.length;
+      } else {
+        if (origIdx < activeDoc.chars.length) {
+          newChars.push({ ...activeDoc.chars[origIdx], char: newText[newIdx] });
+        } else {
+          newChars.push({
+            char: newText[newIdx], font: currentFont, size: currentSize, color: currentColor, bold, italic, underline,
+          });
+        }
+        origIdx++;
+        newIdx++;
+      }
+    }
+    updateActiveDoc(() => ({ chars: newChars }));
+  }, [activeDoc, activeDocId, findQuery, replaceQuery, currentFont, currentSize, currentColor, bold, italic, underline, pushHistory, updateActiveDoc]);
+
+  // ---- File operations ----
+  const handleNew = useCallback(() => {
+    const doc = createDoc();
+    setDocuments(prev => [...prev, doc]);
+    setActiveDocId(doc.id);
+  }, []);
+
+  const handleSave = useCallback(() => {
+    if (!activeDoc) return;
+    if (!activeDoc.name) {
+      setFileModal({ mode: 'save' });
+      return;
+    }
+    saveDocument(userId, activeDoc.name, activeDoc.chars);
+    setDocuments(prev => prev.map(d =>
+      d.id === activeDocId ? { ...d, saved: true } : d
+    ));
+  }, [activeDoc, activeDocId, userId]);
+
+  const handleSaveAs = useCallback(() => {
+    if (!activeDoc) return;
+    setFileModal({ mode: 'save' });
+  }, [activeDoc]);
+
+  const handleSaveWithName = useCallback((name) => {
+    if (!activeDoc) return;
+    saveDocument(userId, name, activeDoc.chars);
+    setDocuments(prev => prev.map(d =>
+      d.id === activeDocId ? { ...d, name, saved: true } : d
+    ));
+    setFileModal(null);
+  }, [activeDoc, activeDocId, userId]);
+
+  const handleOpen = useCallback(() => {
+    setFileModal({ mode: 'open' });
+  }, []);
+
+  const handleOpenDoc = useCallback((docName) => {
+    const chars = loadDocument(userId, docName);
+    if (chars) {
+      const doc = createDoc(docName);
+      doc.chars = chars;
+      doc.saved = true;
+      setDocuments(prev => [...prev, doc]);
+      setActiveDocId(doc.id);
+    }
+    setFileModal(null);
+  }, [userId]);
+
+  const handleClosePanel = useCallback((docId) => {
+    const doc = documents.find(d => d.id === docId);
+    if (!doc) return;
+
+    const doClose = () => {
+      setDocuments(prev => {
+        const remaining = prev.filter(d => d.id !== docId);
+        if (activeDocId === docId) {
+          setActiveDocId(remaining.length > 0 ? remaining[0].id : null);
+        }
+        return remaining;
+      });
+      setConfirmDialog(null);
+    };
+
+    if (!doc.saved && doc.chars.length > 0) {
+      setConfirmDialog({
+        message: `Save "${doc.name || 'Untitled'}" before closing?`,
+        onConfirm: () => {
+          if (doc.name) {
+            saveDocument(userId, doc.name, doc.chars);
+            doClose();
+          } else {
+            setConfirmDialog(null);
+            // need to get a name first — set a special state
+            setFileModal({
+              mode: 'save',
+              afterSave: () => doClose(),
+              docId,
+            });
+          }
+        },
+        onCancel: doClose,
+      });
+    } else {
+      doClose();
+    }
+  }, [documents, activeDocId, userId]);
+
+  const savedDocs = useMemo(
+    () => listDocuments(userId),
+    [userId, fileModal]
+  );
+
+  return (
+    <div className={styles.workspace}>
+      {/* Top bar — username + logout */}
+      <div className={styles.topBar}>
+        <div className={styles.topBarSpacer} />
+        <span className={styles.topUser}>{userId}</span>
+        <button className={styles.topLogoutBtn} onClick={onLogout}>Logout</button>
+      </div>
+
+      <PreviewArea
+        documents={documents}
+        activeDocId={activeDocId}
+        onActivate={setActiveDocId}
+        onClose={handleClosePanel}
+        findQuery={findQuery}
+        matchPositions={matchPositions}
+        findMatchIndex={findMatchIndex}
+        direction={keyboardLayout === 'hebrew' ? 'rtl' : 'ltr'}
+      />
+      <div className={styles.editorPanel}>
+        <Toolbar
+          currentFont={currentFont}
+          currentSize={currentSize}
+          currentColor={currentColor}
+          bold={bold}
+          italic={italic}
+          underline={underline}
+          applyMode={applyMode}
+          onFontChange={handleFontChange}
+          onSizeChange={handleSizeChange}
+          onColorChange={handleColorChange}
+          onBoldToggle={handleBoldToggle}
+          onItalicToggle={handleItalicToggle}
+          onUnderlineToggle={handleUnderlineToggle}
+          onApplyModeChange={setApplyMode}
+          onUndo={handleUndo}
+          findQuery={findQuery}
+          replaceQuery={replaceQuery}
+          onFindChange={handleFindChange}
+          onReplaceChange={setReplaceQuery}
+          onFindNext={handleFindNext}
+          onFindPrev={handleFindPrev}
+          matchCount={matchPositions.length}
+          matchIndex={findMatchIndex}
+          onReplaceNext={handleReplaceNext}
+          onReplaceAll={handleReplaceAll}
+          hasActiveDoc={!!activeDoc}
+        />
+        <div className={styles.keyboardRow}>
+          {/* Left sidebar — File operations */}
+          <div className={styles.sidebar}>
+            <button className={styles.sideBtn} onClick={handleNew} title="New Document">+ New</button>
+            <button className={styles.sideBtn} onClick={handleOpen} title="Open">Open</button>
+            <button className={styles.sideBtn} onClick={handleSave} disabled={!activeDoc} title="Save">Save</button>
+            <button className={styles.sideBtn} onClick={handleSaveAs} disabled={!activeDoc} title="Save As">Save As</button>
+          </div>
+
+          {/* Center — Keyboard */}
+          <VirtualKeyboard onKeyPress={handleKeyPress} layout={keyboardLayout} onLayoutChange={setKeyboardLayout} />
+
+          {/* Right sidebar — Delete actions */}
+          <div className={styles.sidebar}>
+            <button className={styles.sideBtnDanger} onClick={() => handleKeyPress('BACKSPACE')} disabled={!activeDoc} title="Delete last character">Delete</button>
+            <button className={styles.sideBtnDanger} onClick={() => handleKeyPress('DELETE_WORD')} disabled={!activeDoc} title="Delete last word">Del Word</button>
+            <button className={styles.sideBtnDanger} onClick={() => handleKeyPress('DELETE_ALL')} disabled={!activeDoc} title="Delete all text">Clear All</button>
+          </div>
+        </div>
+      </div>
+
+      {fileModal && (
+        <FileModal
+          mode={fileModal.mode}
+          documents={savedDocs}
+          onSelect={handleOpenDoc}
+          onSave={(name) => {
+            handleSaveWithName(name);
+            if (fileModal.afterSave) fileModal.afterSave();
+          }}
+          onClose={() => setFileModal(null)}
+        />
+      )}
+
+      {confirmDialog && (
+        <ConfirmDialog
+          message={confirmDialog.message}
+          onConfirm={confirmDialog.onConfirm}
+          onCancel={() => {
+            if (confirmDialog.onCancel) confirmDialog.onCancel();
+            else setConfirmDialog(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,51 @@
+.keyboard {
+  background: #2a2a2e;
+  padding: 12px 4px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.layoutRow {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #444;
+  justify-content: center;
+  width: 100%;
+}
+
+.layoutBtn {
+  background: #3a3a3e;
+  color: white;
+  border: none;
+  padding: 6px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.layoutBtn:hover {
+  background: #4a4a4e;
+}
+
+.activeLayout {
+  background: #4a9eff;
+  color: white;
+}
+
+.keysArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+}

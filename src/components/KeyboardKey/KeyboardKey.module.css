@@ -1,0 +1,55 @@
+.key {
+  min-width: 50px;
+  height: 46px;
+  border: none;
+  border-radius: 6px;
+  background: #4a4a4e;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 3px;
+  user-select: none;
+  box-shadow: 0 2px 0 #333;
+  transition: all 0.1s ease;
+  padding: 0 8px;
+}
+
+.key:hover {
+  background: #5a5a5e;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #333;
+}
+
+.key:active {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 #333;
+  background: #3a3a3e;
+}
+
+.wide {
+  min-width: 85px;
+  font-size: 13px;
+}
+
+.extraWide {
+  min-width: 300px;
+}
+
+.action {
+  background: #4a9eff;
+}
+
+.action:hover {
+  background: #3a8eef;
+}
+
+.special {
+  background: #e74c3c;
+}
+
+.special:hover {
+  background: #c0392b;
+}
