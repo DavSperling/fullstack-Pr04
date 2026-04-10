@@ -1,6 +1,20 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { FONTS, SIZES, COLORS } from '../../utils/keyboards';
 import styles from './Toolbar.module.css';
+
+// Module-level registry for the color dropdown's click-outside check.
+// A single document mousedown listener is installed once and delegates
+// to whatever handler the latest Toolbar render registered.
+let activeColorOutsideCheck = null;
+let colorDropdownListenerInstalled = false;
+
+function installColorDropdownListener() {
+  if (colorDropdownListenerInstalled) return;
+  colorDropdownListenerInstalled = true;
+  document.addEventListener('mousedown', (e) => {
+    if (activeColorOutsideCheck) activeColorOutsideCheck(e);
+  });
+}
 
 // Toolbar with style controls, find/replace, and undo
 export default function Toolbar({
@@ -17,20 +31,20 @@ export default function Toolbar({
   onReplaceNext, onReplaceAll,
   hasActiveDoc,
 }) {
-  const [colorOpen, setColorOpen] = useState(false);
-  const colorRef = useRef(null);
+  installColorDropdownListener();
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    if (!colorOpen) return;
-    const handler = (e) => {
-      if (colorRef.current && !colorRef.current.contains(e.target)) {
-        setColorOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [colorOpen]);
+  const [colorOpen, setColorOpen] = useState(false);
+  // Callback ref via useState — stores the wrapper DOM node so we can
+  // detect clicks outside it without useRef.
+  const [colorWrapperEl, setColorWrapperEl] = useState(null);
+
+  // Refresh the module-level click-outside check with the current closure
+  // on every render so it sees the latest colorOpen/colorWrapperEl values.
+  activeColorOutsideCheck = (e) => {
+    if (colorOpen && colorWrapperEl && !colorWrapperEl.contains(e.target)) {
+      setColorOpen(false);
+    }
+  };
 
   return (
     <div className={styles.toolbar}>
@@ -59,7 +73,7 @@ export default function Toolbar({
             ))}
           </select>
 
-          <div className={styles.colorWrapper} ref={colorRef}>
+          <div className={styles.colorWrapper} ref={setColorWrapperEl}>
             <button
               className={styles.colorBtn}
               onClick={() => setColorOpen(o => !o)}

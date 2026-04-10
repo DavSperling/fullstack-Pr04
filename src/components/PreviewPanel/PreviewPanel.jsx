@@ -1,20 +1,19 @@
-import { useMemo } from 'react';
 import styles from './PreviewPanel.module.css';
 
 // Single document preview panel with styled text rendering
 export default function PreviewPanel({ doc, isActive, onActivate, onClose, findQuery, matchPositions, findMatchIndex, direction }) {
-  // Build a highlight map for find/replace matches
-  const highlightMap = useMemo(() => {
+  // Build a highlight map for find/replace matches (recomputed each render)
+  const highlightMap = (() => {
     if (!findQuery || findQuery.length === 0 || matchPositions.length === 0) return {};
     const map = {};
     matchPositions.forEach((pos, mi) => {
-      const isActive = mi === findMatchIndex;
+      const isMatchActive = mi === findMatchIndex;
       for (let i = pos; i < pos + findQuery.length; i++) {
-        map[i] = isActive ? 'active' : 'match';
+        map[i] = isMatchActive ? 'active' : 'match';
       }
     });
     return map;
-  }, [findQuery, matchPositions, findMatchIndex]);
+  })();
 
   return (
     <div

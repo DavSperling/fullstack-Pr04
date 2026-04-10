@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState } from 'react';
 import PreviewArea from '../PreviewArea/PreviewArea';
 import Toolbar from '../Toolbar/Toolbar';
 import VirtualKeyboard from '../VirtualKeyboard/VirtualKeyboard';
@@ -47,13 +47,11 @@ export default function EditorWorkspace({ userId, onLogout }) {
   const [fileModal, setFileModal] = useState(null); // null | { mode: 'open'|'save' }
   const [confirmDialog, setConfirmDialog] = useState(null); // null | { message, onConfirm }
 
-  const activeDoc = useMemo(
-    () => documents.find(d => d.id === activeDocId),
-    [documents, activeDocId]
-  );
+  // Currently active document (plain derived value, recomputed each render)
+  const activeDoc = documents.find(d => d.id === activeDocId);
 
   // Find all positions of the search query in the active document
-  const matchPositions = useMemo(() => {
+  const matchPositions = (() => {
     if (!activeDoc || !findQuery || findQuery.length === 0) return [];
     const text = activeDoc.chars.map(c => c.char).join('');
     const positions = [];
@@ -65,34 +63,34 @@ export default function EditorWorkspace({ userId, onLogout }) {
       idx = found + 1;
     }
     return positions;
-  }, [activeDoc, findQuery]);
+  })();
 
   // Update search query and reset match index
-  const handleFindChange = useCallback((query) => {
+  const handleFindChange = (query) => {
     setFindQuery(query);
     setFindMatchIndex(0);
-  }, []);
+  };
 
   // Save current state to undo history stack
-  const pushHistory = useCallback((docId, chars) => {
+  const pushHistory = (docId, chars) => {
     setHistory(prev => {
       const stack = prev[docId] || [];
       const newStack = [...stack, cloneChars(chars)].slice(-20);
       return { ...prev, [docId]: newStack };
     });
-  }, []);
+  };
 
   // Update the active document with provided changes
-  const updateActiveDoc = useCallback((updater) => {
+  const updateActiveDoc = (updater) => {
     setDocuments(prev => prev.map(d => {
       if (d.id !== activeDocId) return d;
       const updated = updater(d);
       return { ...d, ...updated, saved: false };
     }));
-  }, [activeDocId]);
+  };
 
   // Handle virtual keyboard key presses (characters, backspace, space, etc.)
-  const handleKeyPress = useCallback((key) => {
+  const handleKeyPress = (key) => {
     if (!activeDoc) return;
 
     const currentChars = activeDoc.chars;
@@ -156,10 +154,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
     pushHistory(activeDocId, currentChars);
     const newChar = { char: key, font: currentFont, size: currentSize, color: currentColor, bold, italic, underline };
     updateActiveDoc(d => ({ chars: [...d.chars, newChar] }));
-  }, [activeDoc, activeDocId, currentFont, currentSize, currentColor, bold, italic, underline, pushHistory, updateActiveDoc]);
+  };
 
   // Change font - applies to all text if "all" mode is active
-  const handleFontChange = useCallback((font) => {
+  const handleFontChange = (font) => {
     setCurrentFont(font);
     if (applyMode === 'all' && activeDoc) {
       pushHistory(activeDocId, activeDoc.chars);
@@ -167,10 +165,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
         chars: d.chars.map(c => ({ ...c, font })),
       }));
     }
-  }, [applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+  };
 
   // Change font size - applies to all text if "all" mode is active
-  const handleSizeChange = useCallback((size) => {
+  const handleSizeChange = (size) => {
     setCurrentSize(size);
     if (applyMode === 'all' && activeDoc) {
       pushHistory(activeDocId, activeDoc.chars);
@@ -178,10 +176,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
         chars: d.chars.map(c => ({ ...c, size })),
       }));
     }
-  }, [applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+  };
 
   // Change text color - applies to all text if "all" mode is active
-  const handleColorChange = useCallback((color) => {
+  const handleColorChange = (color) => {
     setCurrentColor(color);
     if (applyMode === 'all' && activeDoc) {
       pushHistory(activeDocId, activeDoc.chars);
@@ -189,10 +187,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
         chars: d.chars.map(c => ({ ...c, color })),
       }));
     }
-  }, [applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+  };
 
   // Toggle bold style
-  const handleBoldToggle = useCallback(() => {
+  const handleBoldToggle = () => {
     const newBold = !bold;
     setBold(newBold);
     if (applyMode === 'all' && activeDoc) {
@@ -201,10 +199,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
         chars: d.chars.map(c => ({ ...c, bold: newBold })),
       }));
     }
-  }, [bold, applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+  };
 
   // Toggle italic style
-  const handleItalicToggle = useCallback(() => {
+  const handleItalicToggle = () => {
     const newItalic = !italic;
     setItalic(newItalic);
     if (applyMode === 'all' && activeDoc) {
@@ -213,10 +211,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
         chars: d.chars.map(c => ({ ...c, italic: newItalic })),
       }));
     }
-  }, [italic, applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+  };
 
   // Toggle underline style
-  const handleUnderlineToggle = useCallback(() => {
+  const handleUnderlineToggle = () => {
     const newUnderline = !underline;
     setUnderline(newUnderline);
     if (applyMode === 'all' && activeDoc) {
@@ -225,10 +223,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
         chars: d.chars.map(c => ({ ...c, underline: newUnderline })),
       }));
     }
-  }, [underline, applyMode, activeDoc, activeDocId, pushHistory, updateActiveDoc]);
+  };
 
   // Undo last action by restoring from history stack
-  const handleUndo = useCallback(() => {
+  const handleUndo = () => {
     if (!activeDocId) return;
     setHistory(prev => {
       const stack = prev[activeDocId];
@@ -240,22 +238,22 @@ export default function EditorWorkspace({ userId, onLogout }) {
       ));
       return { ...prev, [activeDocId]: newStack };
     });
-  }, [activeDocId]);
+  };
 
   // Navigate to next search match
-  const handleFindNext = useCallback(() => {
+  const handleFindNext = () => {
     if (matchPositions.length === 0) return;
     setFindMatchIndex(prev => (prev + 1) % matchPositions.length);
-  }, [matchPositions]);
+  };
 
   // Navigate to previous search match
-  const handleFindPrev = useCallback(() => {
+  const handleFindPrev = () => {
     if (matchPositions.length === 0) return;
     setFindMatchIndex(prev => (prev - 1 + matchPositions.length) % matchPositions.length);
-  }, [matchPositions]);
+  };
 
   // Replace the current search match with replacement text
-  const handleReplaceNext = useCallback(() => {
+  const handleReplaceNext = () => {
     if (!activeDoc || !findQuery || matchPositions.length === 0) return;
     const idx = matchPositions[findMatchIndex];
     if (idx === undefined) return;
@@ -269,10 +267,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
     updateActiveDoc(() => ({ chars: [...before, ...replacementChars, ...after] }));
     // Adjust index: if we're past the last match after replacement, wrap to 0
     setFindMatchIndex(prev => prev >= matchPositions.length - 1 ? 0 : prev);
-  }, [activeDoc, activeDocId, findQuery, replaceQuery, matchPositions, findMatchIndex, currentFont, currentSize, currentColor, bold, italic, underline, pushHistory, updateActiveDoc]);
+  };
 
   // Replace all occurrences of search query with replacement text
-  const handleReplaceAll = useCallback(() => {
+  const handleReplaceAll = () => {
     if (!activeDoc || !findQuery) return;
     pushHistory(activeDocId, activeDoc.chars);
     const text = activeDoc.chars.map(c => c.char).join('');
@@ -306,17 +304,17 @@ export default function EditorWorkspace({ userId, onLogout }) {
       }
     }
     updateActiveDoc(() => ({ chars: newChars }));
-  }, [activeDoc, activeDocId, findQuery, replaceQuery, currentFont, currentSize, currentColor, bold, italic, underline, pushHistory, updateActiveDoc]);
+  };
 
   // Create a new empty document
-  const handleNew = useCallback(() => {
+  const handleNew = () => {
     const doc = createDoc();
     setDocuments(prev => [...prev, doc]);
     setActiveDocId(doc.id);
-  }, []);
+  };
 
   // Save the active document to localStorage
-  const handleSave = useCallback(() => {
+  const handleSave = () => {
     if (!activeDoc) return;
     if (!activeDoc.name) {
       setFileModal({ mode: 'save' });
@@ -326,31 +324,31 @@ export default function EditorWorkspace({ userId, onLogout }) {
     setDocuments(prev => prev.map(d =>
       d.id === activeDocId ? { ...d, saved: true } : d
     ));
-  }, [activeDoc, activeDocId, userId]);
+  };
 
   // Open the save-as modal to save with a new name
-  const handleSaveAs = useCallback(() => {
+  const handleSaveAs = () => {
     if (!activeDoc) return;
     setFileModal({ mode: 'save' });
-  }, [activeDoc]);
+  };
 
   // Save document with a specific name
-  const handleSaveWithName = useCallback((name) => {
+  const handleSaveWithName = (name) => {
     if (!activeDoc) return;
     saveDocument(userId, name, activeDoc.chars);
     setDocuments(prev => prev.map(d =>
       d.id === activeDocId ? { ...d, name, saved: true } : d
     ));
     setFileModal(null);
-  }, [activeDoc, activeDocId, userId]);
+  };
 
   // Open the file browser modal
-  const handleOpen = useCallback(() => {
+  const handleOpen = () => {
     setFileModal({ mode: 'open' });
-  }, []);
+  };
 
   // Load a saved document and add it to the workspace
-  const handleOpenDoc = useCallback((docName) => {
+  const handleOpenDoc = (docName) => {
     const chars = loadDocument(userId, docName);
     if (chars) {
       const doc = createDoc(docName);
@@ -360,10 +358,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
       setActiveDocId(doc.id);
     }
     setFileModal(null);
-  }, [userId]);
+  };
 
   // Close a document panel, with save prompt if unsaved
-  const handleClosePanel = useCallback((docId) => {
+  const handleClosePanel = (docId) => {
     const doc = documents.find(d => d.id === docId);
     if (!doc) return;
 
@@ -400,13 +398,10 @@ export default function EditorWorkspace({ userId, onLogout }) {
     } else {
       doClose();
     }
-  }, [documents, activeDocId, userId]);
+  };
 
-  // Get list of saved documents for the current user
-  const savedDocs = useMemo(
-    () => listDocuments(userId),
-    [userId, fileModal]
-  );
+  // Get list of saved documents for the current user (recomputed each render)
+  const savedDocs = listDocuments(userId);
 
   return (
     <div className={styles.workspace}>

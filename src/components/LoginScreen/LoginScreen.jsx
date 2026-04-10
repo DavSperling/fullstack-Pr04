@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { loginUser, registerUser } from '../../utils/storage';
 import styles from './LoginScreen.module.css';
 
@@ -10,7 +10,7 @@ export default function LoginScreen({ onLogin }) {
   const [error, setError] = useState('');
 
   // Handle form submission for login or registration
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = () => {
     if (!username.trim() || !password.trim()) {
       setError('Please fill in all fields');
       return;
@@ -28,12 +28,12 @@ export default function LoginScreen({ onLogin }) {
       return;
     }
     onLogin(username.trim());
-  }, [username, password, isRegister, onLogin]);
+  };
 
   // Submit form on Enter key press
-  const handleKeyDown = useCallback((e) => {
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter') handleSubmit();
-  }, [handleSubmit]);
+  };
 
   return (
     <div className={styles.container}>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import KeyboardKey from '../KeyboardKey/KeyboardKey';
 import { KEYBOARDS } from '../../utils/keyboards';
 import styles from './VirtualKeyboard.module.css';
@@ -8,14 +8,14 @@ export default function VirtualKeyboard({ onKeyPress, layout, onLayoutChange }) 
   const [shift, setShift] = useState(false);
 
   // Forward key press to parent
-  const handleKey = useCallback((key) => {
+  const handleKey = (key) => {
     onKeyPress(key);
-  }, [onKeyPress]);
+  };
 
   // Toggle shift mode for uppercase letters
-  const handleShift = useCallback(() => {
+  const handleShift = () => {
     setShift(s => !s);
-  }, []);
+  };
 
   const activeLayout = layout === 'english' && shift ? 'englishUpper' : layout;
   const kb = KEYBOARDS[activeLayout];
