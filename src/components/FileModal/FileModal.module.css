@@ -55,15 +55,21 @@
   flex: 1;
 }
 
+.docRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .docItem {
   display: block;
-  width: 100%;
+  flex: 1;
   text-align: left;
   background: #3a3a3e;
   border: none;
   color: white;
   padding: 12px 16px;
-  margin-bottom: 8px;
   border-radius: 8px;
   cursor: pointer;
   font-size: 14px;
@@ -72,6 +78,21 @@
 
 .docItem:hover {
   background: #4a4a4e;
+}
+
+.deleteBtn {
+  background: #5a2020;
+  border: none;
+  color: white;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.2s;
+}
+
+.deleteBtn:hover {
+  background: #7a3030;
 }
 
 .empty {

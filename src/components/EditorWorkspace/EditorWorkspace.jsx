@@ -4,7 +4,7 @@ import Toolbar from '../Toolbar/Toolbar';
 import VirtualKeyboard from '../VirtualKeyboard/VirtualKeyboard';
 import FileModal from '../FileModal/FileModal';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
-import { saveDocument, loadDocument, listDocuments } from '../../utils/storage';
+import { saveDocument, loadDocument, listDocuments, deleteDocument } from '../../utils/storage';
 import styles from './EditorWorkspace.module.css';
 
 let nextDocId = 1;
@@ -360,6 +360,25 @@ export default function EditorWorkspace({ userId, onLogout }) {
     setFileModal(null);
   };
 
+  // Delete a saved document from storage (with confirmation)
+  const handleDeleteDoc = (docName) => {
+    setConfirmDialog({
+      message: `Delete "${docName}" permanently?`,
+      onConfirm: () => {
+        deleteDocument(userId, docName);
+        // Also close the document if it's currently open
+        setDocuments(prev => {
+          const remaining = prev.filter(d => d.name !== docName);
+          if (activeDoc && activeDoc.name === docName) {
+            setActiveDocId(remaining.length > 0 ? remaining[0].id : null);
+          }
+          return remaining;
+        });
+        setConfirmDialog(null);
+      },
+    });
+  };
+
   // Close a document panel, with save prompt if unsaved
   const handleClosePanel = (docId) => {
     const doc = documents.find(d => d.id === docId);
@@ -477,6 +496,7 @@ export default function EditorWorkspace({ userId, onLogout }) {
           mode={fileModal.mode}
           documents={savedDocs}
           onSelect={handleOpenDoc}
+          onDelete={fileModal.mode === 'open' ? handleDeleteDoc : undefined}
           onSave={(name) => {
             handleSaveWithName(name);
             if (fileModal.afterSave) fileModal.afterSave();

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import styles from './FileModal.module.css';
 
 // Modal for opening or saving documents
-export default function FileModal({ mode, documents, onSelect, onSave, onClose }) {
+export default function FileModal({ mode, documents, onSelect, onSave, onDelete, onClose }) {
   const [name, setName] = useState('');
 
   return (
@@ -18,9 +18,16 @@ export default function FileModal({ mode, documents, onSelect, onSave, onClose }
               <p className={styles.empty}>No saved documents</p>
             ) : (
               documents.map(doc => (
-                <button key={doc} className={styles.docItem} onClick={() => onSelect(doc)}>
-                  {doc}
-                </button>
+                <div key={doc} className={styles.docRow}>
+                  <button className={styles.docItem} onClick={() => onSelect(doc)}>
+                    {doc}
+                  </button>
+                  {onDelete && (
+                    <button className={styles.deleteBtn} onClick={() => onDelete(doc)} title="Delete">
+                      🗑
+                    </button>
+                  )}
+                </div>
               ))
             )}
           </div>
