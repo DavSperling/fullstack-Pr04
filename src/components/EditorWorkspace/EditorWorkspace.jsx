@@ -395,6 +395,37 @@ export default function EditorWorkspace({ userId, onLogout }) {
     });
   };
 
+  // מטפל בבקשת התנתקות מהמערכת ובודק אם יש קבצים שלא נשמרו
+  const handleLogoutClick = () => {
+    // מסנן את כל המסמכים שיש בהם טקסט והם מסומנים כלא-שמורים
+    const unsavedDocs = documents.filter(d => !d.saved && d.chars.length > 0);
+
+    if (unsavedDocs.length > 0) {
+      // אם יש קבצים שלא נשמרו, נקפיץ את מודל האישור הקיים
+      setConfirmDialog({
+        message: `יש לך ${unsavedDocs.length} קבצים שלא נשמרו. האם לשמור אותם לפני ההתנתקות?`,
+        onConfirm: () => {
+          // המשתמש בחר לשמור: נשמור את כולם ואז נתנתק
+          unsavedDocs.forEach(doc => {
+            // אם לקובץ אין שם, ניתן לו שם זמני כדי שהשמירה תעבוד
+            const docName = doc.name || `מסמך ללא שם ${doc.id}`;
+            saveDocument(userId, docName, doc.chars);
+          });
+          setConfirmDialog(null);
+          onLogout();
+        },
+        onCancel: () => {
+          // המשתמש בחר שלא לשמור: נתנתק ישירות
+          setConfirmDialog(null);
+          onLogout();
+        }
+      });
+    } else {
+      // אין קבצים שצריך לשמור, מתנתקים מיד
+      onLogout();
+    }
+  };
+
   // Close a document panel, with save prompt if unsaved
   const handleClosePanel = (docId) => {
     const doc = documents.find(d => d.id === docId);
@@ -444,7 +475,7 @@ export default function EditorWorkspace({ userId, onLogout }) {
       <div className={styles.topBar}>
         <div className={styles.topBarSpacer} />
         <span className={styles.topUser}>{userId}</span>
-        <button className={styles.topLogoutBtn} onClick={onLogout}>Logout</button>
+        <button className={styles.topLogoutBtn} onClick={handleLogoutClick}>Logout</button>
       </div>
 
       <PreviewArea
