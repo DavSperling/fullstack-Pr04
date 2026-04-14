@@ -13,6 +13,7 @@ export default function KeyboardKey({ label, onClick, wide, extraWide, variant =
     extraWide && styles.extraWide,
     variant === 'action' && styles.action,
     variant === 'special' && styles.special,
+    // throw all falsey values so only truthy ones remain, then join with spaces for the final className string
   ].filter(Boolean).join(' ');
 
   return (

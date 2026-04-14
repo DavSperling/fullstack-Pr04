@@ -35,7 +35,7 @@ export default function Toolbar({
 
   const [colorOpen, setColorOpen] = useState(false);
   // Callback ref via useState — stores the wrapper DOM node so we can
-  // detect clicks outside it without useRef.
+  // detect clicks outside.
   const [colorWrapperEl, setColorWrapperEl] = useState(null);
 
   // Refresh the module-level click-outside check with the current closure

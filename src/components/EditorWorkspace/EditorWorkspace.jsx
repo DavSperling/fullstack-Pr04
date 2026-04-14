@@ -95,6 +95,7 @@ export default function EditorWorkspace({ userId, onLogout }) {
 
     const currentChars = activeDoc.chars;
 
+    // Handle delete one character (backspace)
     if (key === 'BACKSPACE') {
       if (currentChars.length === 0) return;
       pushHistory(activeDocId, currentChars);
@@ -295,6 +296,7 @@ export default function EditorWorkspace({ userId, onLogout }) {
         if (origIdx < activeDoc.chars.length) {
           newChars.push({ ...activeDoc.chars[origIdx], char: newText[newIdx] });
         } else {
+          // just to be safe if lengths differ, append new chars with current style
           newChars.push({
             char: newText[newIdx], font: currentFont, size: currentSize, color: currentColor, bold, italic, underline,
           });
@@ -348,7 +350,21 @@ export default function EditorWorkspace({ userId, onLogout }) {
   };
 
   // Load a saved document and add it to the workspace
+// Load a saved document and add it to the workspace
   const handleOpenDoc = (docName) => {
+    // Check if the document is already open to prevent duplicates
+    const existingDoc = documents.find(d => d.name === docName);
+    
+    if (existingDoc) {
+      alert(`הקובץ "${docName}" כבר פתוח במסך העריכה.`);
+      
+      // replace the current document with the existing one to bring it to the front
+      setActiveDocId(existingDoc.id); 
+      setFileModal(null);
+      return;
+    }
+
+    // if not already open, load from storage and add to workspace
     const chars = loadDocument(userId, docName);
     if (chars) {
       const doc = createDoc(docName);

@@ -4,30 +4,30 @@ import styles from './LoginScreen.module.css';
 
 // Login and registration screen component
 export default function LoginScreen({ onLogin }) {
-  const [isRegister, setIsRegister] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [isRegisterWindow, setisRegisterWindow] = useState(false);
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const [error, setError] = useState('');
 
   // Handle form submission for login or registration
   const handleSubmit = () => {
-    if (!username.trim() || !password.trim()) {
+    if (!usernameInput.trim() || !passwordInput.trim()) {
       setError('Please fill in all fields');
       return;
     }
-    if (isRegister) {
-      const result = registerUser(username.trim(), password);
+    if (isRegisterWindow) {
+      const result = registerUser(usernameInput.trim(), passwordInput);
       if (!result.ok) {
         setError(result.error);
         return;
       }
     }
-    const result = loginUser(username.trim(), password);
+    const result = loginUser(usernameInput.trim(), passwordInput);
     if (!result.ok) {
       setError(result.error);
       return;
     }
-    onLogin(username.trim());
+    onLogin(usernameInput.trim());
   };
 
   // Submit form on Enter key press
@@ -43,14 +43,14 @@ export default function LoginScreen({ onLogin }) {
 
         <div className={styles.tabs}>
           <button
-            className={`${styles.tab} ${!isRegister ? styles.activeTab : ''}`}
-            onClick={() => { setIsRegister(false); setError(''); }}
+            className={`${styles.tab} ${!isRegisterWindow ? styles.activeTab : ''}`}
+            onClick={() => { setisRegisterWindow(false); setError(''); }}
           >
             Login
           </button>
           <button
-            className={`${styles.tab} ${isRegister ? styles.activeTab : ''}`}
-            onClick={() => { setIsRegister(true); setError(''); }}
+            className={`${styles.tab} ${isRegisterWindow ? styles.activeTab : ''}`}
+            onClick={() => { setisRegisterWindow(true); setError(''); }}
           >
             Register
           </button>
@@ -61,21 +61,21 @@ export default function LoginScreen({ onLogin }) {
             className={styles.input}
             type="text"
             placeholder="Username"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
+            value={usernameInput}
+            onChange={e => setUsernameInput(e.target.value)}
             onKeyDown={handleKeyDown}
           />
           <input
             className={styles.input}
             type="password"
             placeholder="Password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
+            value={passwordInput}
+            onChange={e => setPasswordInput(e.target.value)}
             onKeyDown={handleKeyDown}
           />
           {error && <p className={styles.error}>{error}</p>}
           <button className={styles.submitBtn} onClick={handleSubmit}>
-            {isRegister ? 'Register & Login' : 'Login'}
+            {isRegisterWindow ? 'Register & Login' : 'Login'}
           </button>
         </div>
       </div>
